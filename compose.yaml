@@ -1,0 +1,55 @@
+# P14 - Punto 3: LAMP multicontenedor (MariaDB + PHP/Apache con CRUD + phpMyAdmin)
+# Se despliega como stack de Portainer con el método Repository.
+# Variables a definir en Portainer: MARIADB_ROOT_PASSWORD y MARIADB_PASSWORD
+services:
+  db:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
+      MARIADB_DATABASE: inventario
+      MARIADB_USER: inventario
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD}
+    volumes:
+      - db_data:/var/lib/mysql          # los datos sobreviven a recrear el contenedor
+    healthcheck:                         # la app no arranca hasta que la BD responde
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [interna]                  # sin ports: la BD no se publica
+
+  app:
+    build: ./app                         # imagen propia: php:8.3-apache + pdo_mysql + el CRUD
+    image: p14-lamp-app:1.0
+    pull_policy: build                   # Portainer reconstruye la imagen al redesplegar
+    restart: unless-stopped
+    environment:
+      DB_HOST: db                        # nombre del servicio = nombre DNS en la red interna
+      DB_NAME: inventario
+      DB_USER: inventario
+      DB_PASS: ${MARIADB_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8091:80"              # solo en local; se entra por túnel SSH
+    networks: [interna]
+
+  phpmyadmin:
+    image: phpmyadmin:5
+    restart: unless-stopped
+    environment:
+      PMA_HOST: db
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8092:80"              # phpMyAdmin nunca expuesto a Internet
+    networks: [interna]
+
+volumes:
+  db_data:
+
+networks:
+  interna:
