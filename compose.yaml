@@ -33,7 +33,7 @@ services:
       db:
         condition: service_healthy
     ports:
-      - "127.0.0.1:8091:80"              # solo en local; se entra por túnel SSH
+      - "127.0.0.1:8095:80"              # solo en local; se entra por túnel SSH
     networks: [interna]
 
   phpmyadmin:
@@ -45,7 +45,7 @@ services:
       db:
         condition: service_healthy
     ports:
-      - "127.0.0.1:8092:80"              # phpMyAdmin nunca expuesto a Internet
+      - "127.0.0.1:8096:80"              # phpMyAdmin nunca expuesto a Internet
     networks: [interna]
 
 volumes:
