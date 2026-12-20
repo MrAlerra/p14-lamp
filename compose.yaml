@@ -32,24 +32,25 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    ports:
-      - "127.0.0.1:8095:80"              # solo en local; se entra por túnel SSH
-    networks: [interna]
+    container_name: p14-lamp-app         # NPM lo encuentra por este nombre en proxy-net
+    networks: [interna, proxy-net]       # sin ports: se publica por NPM en inventario.internet4all.es
 
   phpmyadmin:
     image: phpmyadmin:5
     restart: unless-stopped
     environment:
       PMA_HOST: db
+      PMA_ABSOLUTE_URI: https://pma.internet4all.es/
     depends_on:
       db:
         condition: service_healthy
-    ports:
-      - "127.0.0.1:8096:80"              # phpMyAdmin nunca expuesto a Internet
-    networks: [interna]
+    container_name: p14-lamp-pma
+    networks: [interna, proxy-net]       # por NPM en pma.internet4all.es, con Access List
 
 volumes:
   db_data:
 
 networks:
   interna:
+  proxy-net:
+    external: true                       # la red de Nginx Proxy Manager
